@@ -19,7 +19,10 @@ The **EO vocabulary** covers Earth Observation and GIS files:
 - **measures** (since 1.1.0): quantities probed from raster and vector files (`PixelCount`,
   `BandCount`, `ValidPixelCount`, `FeatureCount`, `VertexCount`), each tied with `rd:appliesToFormat`
   to the formats it can be taken from and marked with `rd:readsContent` if the probe reads the whole file.
-  They are `rd:Measure`s, for use as complexity variables.
+  They are `rd:Measure`s, for use as complexity variables. Since 1.3.0, `rd:defaultProbe` links each
+  measure to the CWL tool that takes it, a released version from
+  [dfg-sos.github.io/parametric-dependency-probes](https://dfg-sos.github.io/parametric-dependency-probes/);
+  the probes are not part of the vocabulary.
 
 The vocabulary keeps its published file `eo-formats.owl` and namespace `eo-formats#` from 1.0.0,
 so existing references keep working.
@@ -27,7 +30,7 @@ so existing references keep working.
 The **resource demand** vocabulary states how the resource demand of a CWL tool grows with its
 inputs (parametric dependencies). Input parameters declare `complexityVariables` (a symbol and a
 `Measure`: `Value`, `ArrayLength`, `FileSize`, `DerivedMeasure` computed by a `probe` tool, or a
-domain measure such as `eo:PixelCount`); `ResourceRequirement` states `ramDemand` and `timeDemand`
+domain measure such as `eo:PixelCount`, taken by its `defaultProbe`); `ResourceRequirement` states `ramDemand` and `timeDemand`
 as a sum of terms, each a mapping from variables to a `ComplexityClass` (`Constant`, `Logarithmic`,
 `Linear`, `Linearithmic`, `Quadratic`, `Cubic`, `Exponential`) whose entries are multiplied. Only the shape is
 annotated; coefficients come from measurements.

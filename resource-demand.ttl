@@ -5,11 +5,11 @@
 @prefix rd: <https://dfg-sos.github.io/ontologies/resource-demand#> .
 
 <https://dfg-sos.github.io/ontologies/resource-demand> a owl:Ontology ;
-    owl:versionInfo "1.2.0" ;
-    owl:versionIRI <https://dfg-sos.github.io/ontologies/releases/resource-demand/1.2.0/resource-demand.owl> ;
-    owl:priorVersion <https://dfg-sos.github.io/ontologies/releases/resource-demand/1.1.0/resource-demand.owl> ;
+    owl:versionInfo "1.3.0" ;
+    owl:versionIRI <https://dfg-sos.github.io/ontologies/releases/resource-demand/1.3.0/resource-demand.owl> ;
+    owl:priorVersion <https://dfg-sos.github.io/ontologies/releases/resource-demand/1.2.0/resource-demand.owl> ;
     dcterms:title "SOS resource demand annotations for CWL" ;
-    dcterms:description "Extension fields for CWL documents that state how the resource demand of a tool grows with its inputs (parametric dependencies), as a static annotation next to the input schema: complexity variables on input parameters, demand expressions in ResourceRequirement. The annotation states only the shape of the dependency (a sum of products of complexity classes); coefficients are not part of it. A complexity variable stands for a Measure of an input: its value, array length or file size, a domain measure such as the pixel count of a raster (see eo-formats), or a derived measure computed by a probe tool. Declare the namespace in a CWL document with $namespaces: {rd: \"https://dfg-sos.github.io/ontologies/resource-demand#\"}." ;
+    dcterms:description "Extension fields for CWL documents that state how the resource demand of a tool grows with its inputs (parametric dependencies), as a static annotation next to the input schema: complexity variables on input parameters, demand expressions in ResourceRequirement. The annotation states only the shape of the dependency (a sum of products of complexity classes); coefficients are not part of it. A complexity variable stands for a Measure of an input: its value, array length or file size, a domain measure such as the pixel count of a raster (see eo-formats) taken by the default probe its vocabulary names, or a derived measure computed by a probe tool. Declare the namespace in a CWL document with $namespaces: {rd: \"https://dfg-sos.github.io/ontologies/resource-demand#\"}." ;
     dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
     dcterms:publisher "DFG project SOS" ;
     rdfs:seeAlso <https://github.com/dfg-sos/ontologies> .
@@ -37,11 +37,15 @@ rd:readsContent a owl:AnnotationProperty ;
     rdfs:comment "On a rd:Measure subclass: true if taking the measure requires reading the whole file content (every pixel, feature or record), not only its metadata. Such measures cost time proportional to the file and should be taken once per input." ;
     rdfs:range xsd:boolean .
 
+rd:defaultProbe a owl:AnnotationProperty ;
+    rdfs:label "default probe" ;
+    rdfs:comment "On a rd:Measure subclass: the IRI of the CWL CommandLineTool that takes the measure from an input value, so that runners need no code for domain measures. It follows the probe contract (see rd:probe): one input, one numeric output. Point it at a released version of the tool that never changes, e.g. https://dfg-sos.github.io/parametric-dependency-probes/v0.1.0/eo/pixel-count.cwl. The probes are not part of the vocabulary. Measures that a runner reads from the CWL value itself (rd:Value, rd:ArrayLength, rd:FileSize) have none." .
+
 # --- Measures ---
 
 rd:Measure a owl:Class ;
     rdfs:label "Measure" ;
-    rdfs:comment "A quantity taken from the value of an input parameter, used as a complexity variable. Measures are referenced by IRI in rd:complexityVariables. Format-specific measures (pixel count, feature count, ...) are defined in domain vocabularies such as eo-formats as subclasses of this class." .
+    rdfs:comment "A quantity taken from the value of an input parameter, used as a complexity variable. Measures are referenced by IRI in rd:complexityVariables. Format-specific measures (pixel count, feature count, ...) are defined in domain vocabularies such as eo-formats as subclasses of this class, each with the rd:defaultProbe that takes it." .
 
 rd:Value a owl:Class ;
     rdfs:label "Value" ;
@@ -141,7 +145,7 @@ rd:measure a owl:ObjectProperty ;
 
 rd:probe a owl:ObjectProperty ;
     rdfs:label "probe" ;
-    rdfs:comment "Key in a rd:complexityVariables item: the CWL CommandLineTool that computes a rd:DerivedMeasure, as a path relative to the annotated document or an absolute IRI. Required for derived measures, not allowed otherwise." .
+    rdfs:comment "Key in a rd:complexityVariables item: the CWL CommandLineTool that computes a rd:DerivedMeasure, as a path relative to the annotated document or an absolute IRI. Required for derived measures, not allowed otherwise; other measures are read by the runner or taken by their rd:defaultProbe. Contract of a probe: a CommandLineTool with exactly one input, of the type of the annotated input, and exactly one output, a number (int, long, float or double)." .
 
 rd:factors a owl:ObjectProperty ;
     rdfs:label "factors" ;
