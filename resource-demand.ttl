@@ -5,9 +5,9 @@
 @prefix rd: <https://dfg-sos.github.io/ontologies/resource-demand#> .
 
 <https://dfg-sos.github.io/ontologies/resource-demand> a owl:Ontology ;
-    owl:versionInfo "1.3.0" ;
-    owl:versionIRI <https://dfg-sos.github.io/ontologies/releases/resource-demand/1.3.0/resource-demand.owl> ;
-    owl:priorVersion <https://dfg-sos.github.io/ontologies/releases/resource-demand/1.2.0/resource-demand.owl> ;
+    owl:versionInfo "1.4.0" ;
+    owl:versionIRI <https://dfg-sos.github.io/ontologies/releases/resource-demand/1.4.0/resource-demand.owl> ;
+    owl:priorVersion <https://dfg-sos.github.io/ontologies/releases/resource-demand/1.3.0/resource-demand.owl> ;
     dcterms:title "SOS resource demand annotations for CWL" ;
     dcterms:description "Extension fields for CWL documents that state how the resource demand of a tool grows with its inputs (parametric dependencies), as a static annotation next to the input schema: complexity variables on input parameters, demand expressions in ResourceRequirement. The annotation states only the shape of the dependency (a sum of products of complexity classes); coefficients are not part of it. A complexity variable stands for a Measure of an input: its value, array length or file size, a domain measure such as the pixel count of a raster (see eo-formats) taken by the default probe its vocabulary names, or a derived measure computed by a probe tool. Declare the namespace in a CWL document with $namespaces: {rd: \"https://dfg-sos.github.io/ontologies/resource-demand#\"}." ;
     dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
@@ -113,6 +113,7 @@ rd:Cubic a owl:Class ;
 rd:Exponential a owl:Class ;
     rdfs:label "Exponential" ;
     rdfs:subClassOf rd:ComplexityClass ;
+    rdfs:comment "Grows as c^x for a base c > 1, by default 2 (the growth function and Big O notation below are for the default). A factor states another base with rd:base, e.g. {d: {complexity: rd:Exponential, base: 4}} for 4^d. The base is part of the class, not a coefficient: for c > b, c^x / b^x grows without bound." ;
     rd:bigO "O(2^n)" ;
     rd:growthFunction "2 ** x" .
 
@@ -124,7 +125,7 @@ rd:complexityVariables a owl:ObjectProperty ;
 
 rd:ramDemand a owl:ObjectProperty ;
     rdfs:label "RAM demand" ;
-    rdfs:comment "Field of a CWL ResourceRequirement: how the peak memory of the tool grows with its complexity variables. A list of terms that are added; each term is a mapping from the symbol of a complexity variable (declared in rd:complexityVariables) to the IRI of a rd:ComplexityClass subclass; the entries of a term are factors that are multiplied. An empty mapping {} is a constant term. Example for O(n + d^2): rd:ramDemand: [{n: rd:Linear}, {d: rd:Quadratic}]." ;
+    rdfs:comment "Field of a CWL ResourceRequirement: how the peak memory of the tool grows with its complexity variables. A list of terms that are added; each term is a mapping from the symbol of a complexity variable (declared in rd:complexityVariables) to the IRI of a rd:ComplexityClass subclass, or to a mapping with the keys complexity (that IRI) and base (see rd:base); the entries of a term are factors that are multiplied. An empty mapping {} is a constant term. Example for O(n + d^2): rd:ramDemand: [{n: rd:Linear}, {d: rd:Quadratic}]; for O(f + 4^d): [{f: rd:Linear}, {d: {complexity: rd:Exponential, base: 4}}]." ;
     rd:unit "MiB (as CWL ramMin)" .
 
 rd:timeDemand a owl:ObjectProperty ;
@@ -158,4 +159,9 @@ rd:variable a owl:DatatypeProperty ;
 
 rd:complexity a owl:ObjectProperty ;
     rdfs:label "complexity" ;
-    rdfs:comment "A factor in RDF: how the demand grows with the variable (the value in the term mapping), a subclass of rd:ComplexityClass." .
+    rdfs:comment "A factor in RDF: how the demand grows with the variable (the value in the term mapping, or its key complexity), a subclass of rd:ComplexityClass." .
+
+rd:base a owl:DatatypeProperty ;
+    rdfs:label "base" ;
+    rdfs:comment "Key in a factor of a demand term: the base c of rd:Exponential, which then grows as c^x. A number greater than 1; default 2. Only allowed with rd:Exponential." ;
+    rdfs:range xsd:decimal .

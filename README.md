@@ -33,7 +33,8 @@ inputs (parametric dependencies). Input parameters declare `complexityVariables`
 domain measure such as `eo:PixelCount`, taken by its `defaultProbe`); `ResourceRequirement` states `ramDemand` and `timeDemand`
 as a sum of terms, each a mapping from variables to a `ComplexityClass` (`Constant`, `Logarithmic`,
 `Linear`, `Linearithmic`, `Quadratic`, `Cubic`, `Exponential`) whose entries are multiplied. Only the shape is
-annotated; coefficients come from measurements.
+annotated; coefficients come from measurements. `Exponential` is 2^x unless a factor states another
+`base` (since 1.4.0): the base is part of the class, since 4^x and 2^x differ by more than a constant.
 
 ## Use in CWL
 ```yaml
@@ -65,6 +66,12 @@ inputs:
     rd:complexityVariables:
       - {symbol: n, measure: eo:PixelCount}
       - {symbol: d, measure: eo:ValidPixelCount}
+```
+A factor with another base is a mapping, here O(f + 4^d) for splitting f features into 4^d tiles:
+```yaml
+    rd:timeDemand:
+      - f: rd:Linear
+      - d: {complexity: rd:Exponential, base: 4}
 ```
 Keys inside these fields, including the symbols of variables, must not be `id`, `name`, `type` or
 `format`: CWL's loader rewrites them.
