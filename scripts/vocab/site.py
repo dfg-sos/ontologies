@@ -19,6 +19,7 @@ SECTIONS = [
     (OWL.ObjectProperty, "Properties"),
     (OWL.DatatypeProperty, "Properties (values)"),
     (OWL.AnnotationProperty, "Annotation properties"),
+    (OWL.NamedIndividual, "Individuals"),
 ]
 
 
@@ -76,9 +77,15 @@ class Renderer:
             for pred, obj in sorted(graph.predicate_objects(term), key=lambda po: (str(po[0]), str(po[1])))
             if pred not in (RDF.type, RDFS.label)
         ]
+        classes = sorted((t for t in uris(graph.objects(term, RDF.type)) if not t.startswith(str(OWL))), key=local)
+        if classes:
+            rows.insert(0, "<dt>instance of</dt><dd>" + ", ".join(self.link(c) for c in classes) + "</dd>")
         children = sorted(uris(graph.subjects(RDFS.subClassOf, term)), key=local)
         if children:
             rows.append("<dt>subclasses</dt><dd>" + ", ".join(self.link(c) for c in children) + "</dd>")
+        members = sorted(uris(graph.subjects(RDF.type, term)), key=local)
+        if members:
+            rows.append("<dt>individuals</dt><dd>" + ", ".join(self.link(m) for m in members) + "</dd>")
         # Links to this term from other terms, e.g. the measures that apply to a format.
         incoming: dict[str, list[URIRef]] = {}
         for subject, pred in graph.subject_predicates(term):

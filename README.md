@@ -22,7 +22,8 @@ The **EO vocabulary** covers Earth Observation and GIS files:
   They are `rd:Measure`s, for use as complexity variables. Since 1.3.0, `rd:defaultProbe` links each
   measure to the CWL tool that takes it, a released version from
   [dfg-sos.github.io/parametric-dependency-probes](https://dfg-sos.github.io/parametric-dependency-probes/);
-  the probes are not part of the vocabulary.
+  the probes are not part of the vocabulary. Since 1.4.0, `rd:defaultAggregation` states how a
+  measure's values over an array of files are combined.
 
 The vocabulary keeps its published file `eo-formats.owl` and namespace `eo-formats#` from 1.0.0,
 so existing references keep working.
@@ -35,6 +36,12 @@ as a sum of terms, each a mapping from variables to a `ComplexityClass` (`Consta
 `Linear`, `Linearithmic`, `Quadratic`, `Cubic`, `Exponential`) whose entries are multiplied. Only the shape is
 annotated; coefficients come from measurements. `Exponential` is 2^x unless a factor states another
 `base` (since 1.4.0): the base is part of the class, since 4^x and 2^x differ by more than a constant.
+
+For an input that is an array of Files (`File[]`), a measure is taken from each File and the values
+are combined by an `Aggregation` (since 1.5.0): `Sum`, `Max`, `Mean` or `Median`, 0 for an empty
+array. A measure can state a `defaultAggregation`; a complexity variable can override it with the key
+`aggregation`, and must state one if the measure has no default. `aggregation` is not allowed on inputs that are not arrays of Files, nor with `Value`, `ArrayLength` or
+a `DerivedMeasure`, whose probe gets the whole array.
 
 ## Use in CWL
 ```yaml
@@ -72,6 +79,20 @@ A factor with another base is a mapping, here O(f + 4^d) for splitting f feature
     rd:timeDemand:
       - f: rd:Linear
       - d: {complexity: rd:Exponential, base: 4}
+```
+Measures over an array of Files:
+```yaml
+inputs:
+  tiles:
+    type: File[]
+    format: eo:GeoPackage
+    rd:complexityVariables:
+      - {symbol: f, measure: eo:FeatureCount}                     # the measure's defaultAggregation
+  rasters:
+    type: File[]
+    format: eo:GeoTIFF
+    rd:complexityVariables:
+      - {symbol: b, measure: eo:BandCount, aggregation: rd:Max}   # stated per variable
 ```
 Keys inside these fields, including the symbols of variables, must not be `id`, `name`, `type` or
 `format`: CWL's loader rewrites them.

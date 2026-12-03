@@ -13,7 +13,7 @@ from xml.sax.saxutils import escape, quoteattr
 from rdflib import OWL, RDF, RDFS, Graph, Literal, URIRef
 from rdflib.namespace import DCTERMS
 
-TYPE_ORDER = [OWL.Ontology, OWL.AnnotationProperty, OWL.ObjectProperty, OWL.DatatypeProperty, OWL.Class]
+TYPE_ORDER = [OWL.Ontology, OWL.AnnotationProperty, OWL.ObjectProperty, OWL.DatatypeProperty, OWL.Class, OWL.NamedIndividual]
 PREDICATE_ORDER = [
     OWL.versionInfo, OWL.versionIRI, OWL.priorVersion, OWL.imports,
     DCTERMS.title, RDFS.label, RDFS.subClassOf, DCTERMS.description, RDFS.comment,

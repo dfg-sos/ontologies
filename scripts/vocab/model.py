@@ -17,7 +17,7 @@ from . import rdf_xml
 ROOT = Path(__file__).resolve().parents[2]
 BASE = "https://dfg-sos.github.io/ontologies/"
 VOCABULARIES = ["eo-formats", "cwl", "resource-demand"]
-TERM_TYPES = [OWL.Class, OWL.DatatypeProperty, OWL.ObjectProperty, OWL.AnnotationProperty]
+TERM_TYPES = [OWL.Class, OWL.DatatypeProperty, OWL.ObjectProperty, OWL.AnnotationProperty, OWL.NamedIndividual]
 VERSION = re.compile(r"\d+\.\d+\.\d+")
 RELEASE_IRI = re.compile(re.escape(BASE) + r"releases/([a-z0-9-]+)/(\d+\.\d+\.\d+)/\1\.owl")
 
@@ -42,7 +42,7 @@ def uris(nodes: Iterable[Node]) -> set[URIRef]:
 
 
 def declared(graph: Graph) -> set[URIRef]:
-    """Classes and properties declared in `graph`."""
+    """Classes, properties and individuals declared in `graph`."""
     return uris(s for t in TERM_TYPES for s in graph.subjects(RDF.type, t))
 
 
