@@ -1,5 +1,6 @@
-"""The vocabularies of this repository: `<name>.ttl` (the source of the current version) and the
-release copies `releases/<name>/<version>/<name>.owl` (RDF/XML, the published files)."""
+"""The vocabularies of this repository: `<name>.ttl` (the source of the current version), optionally
+`<name>-shapes.ttl` (SHACL shapes, released with it), and the release copies
+`releases/<name>/<version>/<name>.owl` (RDF/XML, the published files)."""
 
 from __future__ import annotations
 
@@ -109,6 +110,30 @@ class Vocabulary:
 
     def release_iri(self, version: str) -> URIRef:
         return URIRef(f"{BASE}releases/{self.name}/{version}/{self.name}.owl")
+
+    @property
+    def shapes_name(self) -> str:
+        return f"{self.name}-shapes"
+
+    @property
+    def shapes_iri(self) -> URIRef:
+        return URIRef(BASE + self.shapes_name)
+
+    @property
+    def shapes_source(self) -> Path:
+        """SHACL shapes for the use of the vocabulary's terms (optional), released with the vocabulary."""
+        return ROOT / f"{self.shapes_name}.ttl"
+
+    @property
+    def has_shapes(self) -> bool:
+        return self.shapes_source.exists()
+
+    def release_shapes(self, version: str) -> Path:
+        """The shapes of a release; releases before the shapes were added have none."""
+        return self.release_dir(version) / f"{self.shapes_name}.ttl"
+
+    def release_shapes_iri(self, version: str) -> URIRef:
+        return URIRef(f"{BASE}releases/{self.name}/{version}/{self.shapes_name}.ttl")
 
     @cached_property
     def releases(self) -> list[str]:

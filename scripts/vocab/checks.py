@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 
-from rdflib import OWL, RDF, RDFS, Literal, URIRef
+from rdflib import OWL, RDF, RDFS, Graph, Literal, URIRef
 from rdflib.compare import isomorphic
-from rdflib.namespace import DCTERMS
+from rdflib.namespace import DCTERMS, SH
+from rdflib.plugins.sparql import prepareQuery
 
-from .model import BASE, VERSION, Vocabulary, local, pinned_release, uris, version_key
+from .model import BASE, VERSION, Vocabulary, load, local, pinned_release, uris, version_key
 
 HEADER_PROPERTIES = [OWL.versionInfo, OWL.versionIRI, DCTERMS.title, DCTERMS.license]
 EXTERNAL_PARENTS = {OWL.Thing}
@@ -26,6 +28,7 @@ def check(vocab: Vocabulary, vocabularies: dict[str, Vocabulary], require_releas
     check_terms(vocab, report)
     check_references(vocab, vocabularies, report)
     check_releases(vocab, report, require_released)
+    check_shapes(vocab, report)
     return report
 
 
@@ -113,3 +116,45 @@ def check_releases(vocab: Vocabulary, report: Report, require_released: bool) ->
         for child, parent in old.graph.subject_objects(RDFS.subClassOf):
             if (child, RDFS.subClassOf, parent) not in vocab.graph:
                 report.errors.append(f"{local(child)} is no longer rdfs:subClassOf {local(parent)} (release {version})")
+
+
+def check_shapes(vocab: Vocabulary, report: Report) -> None:
+    """`<name>-shapes.ttl` is released with the vocabulary: same version, and no changes after the release."""
+    if not vocab.has_shapes:
+        return
+    shapes = load(vocab.shapes_source)
+    version = str(shapes.value(vocab.shapes_iri, OWL.versionInfo) or "")
+    if (vocab.shapes_iri, RDF.type, OWL.Ontology) not in shapes:
+        report.errors.append(f"shapes: no owl:Ontology {vocab.shapes_iri}")
+    if version != vocab.version:
+        report.errors.append(f"shapes have owl:versionInfo {version!r}, not {vocab.version}: they are released together")
+    elif shapes.value(vocab.shapes_iri, OWL.versionIRI) != vocab.release_shapes_iri(version):
+        report.errors.append(f"shapes: owl:versionIRI should be {vocab.release_shapes_iri(version)}")
+    if vocab.version in vocab.releases:
+        released = vocab.release_shapes(vocab.version)
+        if not released.exists() or not isomorphic(load(released), shapes):
+            report.errors.append(f"shapes differ from release {vocab.version}: raise owl:versionInfo")
+    check_shape_references(vocab, shapes, report)
+    check_shape_queries(shapes, report)
+
+
+def check_shape_references(vocab: Vocabulary, shapes: Graph, report: Report) -> None:
+    """Every term of the vocabulary the shapes refer to is declared, also inside messages and SPARQL (`rd:Measure`)."""
+    referenced = uris(node for triple in shapes for node in triple if str(node).startswith(vocab.namespace))
+    prefixes = [prefix for prefix, ns in shapes.namespaces() if str(ns) == vocab.namespace]
+    for text in (o for o in shapes.objects() if isinstance(o, Literal)):
+        for prefix in prefixes:
+            names = re.findall(rf"\b{prefix}:([A-Za-z_][A-Za-z0-9_]*)", text)
+            referenced |= {URIRef(vocab.namespace + name) for name in names}
+    for term in sorted(referenced - vocab.terms, key=str):
+        report.errors.append(f"shapes refer to {local(term)}, which is not declared")
+
+
+def check_shape_queries(shapes: Graph, report: Report) -> None:
+    """Every SPARQL query parses, with the prefixes the shapes declare."""
+    prefixes = {str(shapes.value(d, SH.prefix)): str(shapes.value(d, SH.namespace)) for d in shapes.objects(None, SH.declare)}
+    for query in shapes.objects(None, SH.select):
+        try:
+            prepareQuery(str(query), initNs=prefixes)
+        except Exception as exc:  # rdflib raises several kinds of parse errors
+            report.errors.append(f"shapes: a SPARQL query does not parse: {exc}")
