@@ -13,3 +13,13 @@ line-length = 130
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]
+
+[dependency-groups]
+dev = [
+    "pyshacl>=0.30",
+    "pytest>=8",
+    "pytest-xdist>=3.8.0",
+]
+
+[tool.pytest.ini_options]
+addopts = "-n auto"  # pytest-xdist: the cases run in parallel
