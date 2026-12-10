@@ -5,14 +5,14 @@
 @prefix rd: <https://dfg-sos.github.io/ontologies/resource-demand#> .
 
 <https://dfg-sos.github.io/ontologies/resource-demand> a owl:Ontology ;
-    owl:versionInfo "1.6.0" ;
-    owl:versionIRI <https://dfg-sos.github.io/ontologies/releases/resource-demand/1.6.0/resource-demand.owl> ;
-    owl:priorVersion <https://dfg-sos.github.io/ontologies/releases/resource-demand/1.5.0/resource-demand.owl> ;
+    owl:versionInfo "1.7.0" ;
+    owl:versionIRI <https://dfg-sos.github.io/ontologies/releases/resource-demand/1.7.0/resource-demand.owl> ;
+    owl:priorVersion <https://dfg-sos.github.io/ontologies/releases/resource-demand/1.6.0/resource-demand.owl> ;
     dcterms:title "SOS resource demand annotations for CWL" ;
-    dcterms:description "Extension fields for CWL documents that state how the resource demand of a tool grows with its inputs (parametric dependencies), as a static annotation next to the input schema: complexity variables on input parameters, demand expressions in ResourceRequirement. The annotation states only the shape of the dependency (a sum of products of complexity classes); coefficients are not part of it. A complexity variable stands for a Measure of an input: its value, array length or file size, a domain measure such as the pixel count of a raster (see eo-formats) taken by the default probe its vocabulary names, or a derived measure computed by a probe tool. For an input that is an array of Files, a measure taken from each File is combined into one value by an Aggregation (Sum, Max, Mean, Median). Declare the namespace in a CWL document with $namespaces: {rd: \"https://dfg-sos.github.io/ontologies/resource-demand#\"}." ;
+    dcterms:description "Extension fields for CWL documents that state how the resource demand of a tool grows with its inputs (parametric dependencies), as a static annotation next to the input schema: complexity variables on input parameters, demand expressions in ResourceRequirement. The annotation states only the shape of the dependency (a sum of products of complexity classes); coefficients are not part of it. A complexity variable stands for a Measure of an input: its value, array length or file size, a domain measure such as the pixel count of a raster (see eo-formats) taken by the default probe its vocabulary names, or a derived measure computed by a probe tool. For an input that is an array of Files, a measure taken from each File is combined into one value by an Aggregation (Sum, Max, Mean, Median). The rules for using these fields are also given as SHACL shapes (resource-demand-shapes), released with each version. Declare the namespace in a CWL document with $namespaces: {rd: \"https://dfg-sos.github.io/ontologies/resource-demand#\"}." ;
     dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
     dcterms:publisher "DFG project SOS" ;
-    rdfs:seeAlso <https://github.com/dfg-sos/ontologies> .
+    rdfs:seeAlso <https://github.com/dfg-sos/ontologies>, <https://dfg-sos.github.io/ontologies/resource-demand-shapes> .
 
 # --- Annotation properties ---
 
@@ -140,7 +140,7 @@ rd:Cubic a owl:Class ;
 rd:Polynomial a owl:Class ;
     rdfs:label "Polynomial" ;
     rdfs:subClassOf rd:ComplexityClass ;
-    rdfs:comment "Grows as x^k for an exponent k > 0 that the factor states with rd:exponent, e.g. {n: {complexity: rd:Polynomial, exponent: 1.5}} for n^1.5. For the classes between the named ones, such as n^1.5 between rd:Linearithmic and rd:Quadratic, or a root such as n^0.5. rd:Polynomial with exponent 1, 2 or 3 is the same as rd:Linear, rd:Quadratic or rd:Cubic; the named classes are the usual way to write it. The exponent is required and part of the class, not a coefficient: for k > j, x^k / x^j grows without bound. In the growth function, k stands for the factor's exponent." ;
+    rdfs:comment "Grows as x^k for an exponent k >= 0 that the factor states with rd:exponent, e.g. {n: {complexity: rd:Polynomial, exponent: 1.5}} for n^1.5. For the classes between the named ones, such as n^1.5 between rd:Linearithmic and rd:Quadratic, or a root such as n^0.5. rd:Polynomial with exponent 0, 1, 2 or 3 is the same as rd:Constant, rd:Linear, rd:Quadratic or rd:Cubic; the named classes are the usual way to write it. The exponent is required and part of the class, not a coefficient: for k > j, x^k / x^j grows without bound. In the growth function, k stands for the factor's exponent." ;
     rd:bigO "O(n^k)" ;
     rd:growthFunction "x ** k" .
 
@@ -167,7 +167,7 @@ rd:timeDemand a owl:ObjectProperty ;
     rdfs:comment "Field of a CWL ResourceRequirement: how the wall-clock time to result of the tool grows with its complexity variables. Same structure as rd:ramDemand. Example for O(n log n * d): rd:timeDemand: [{n: rd:Linearithmic, d: rd:Linear}]." ;
     rd:unit "seconds (as CWL ToolTimeLimit)" .
 
-# --- Keys inside the fields above, and the RDF form of a demand term, for validation (SHACL) ---
+# --- Keys inside the fields above, and the RDF form of a demand term, for validation (resource-demand-shapes) ---
 
 rd:symbol a owl:DatatypeProperty ;
     rdfs:label "symbol" ;
@@ -206,5 +206,5 @@ rd:base a owl:DatatypeProperty ;
 
 rd:exponent a owl:DatatypeProperty ;
     rdfs:label "exponent" ;
-    rdfs:comment "Key in a factor of a demand term: the exponent k of rd:Polynomial, which then grows as x^k. A number greater than 0; required with rd:Polynomial and only allowed with it." ;
+    rdfs:comment "Key in a factor of a demand term: the exponent k of rd:Polynomial, which then grows as x^k. A number of at least 0 (x^0 is constant); required with rd:Polynomial and only allowed with it." ;
     rdfs:range xsd:decimal .

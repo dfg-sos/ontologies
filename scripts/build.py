@@ -5,9 +5,10 @@
     uv run scripts/build.py release eo-formats 1.1.0   # immutable copy of the current version
     uv run scripts/build.py --require-releases build   # CI on main: the current versions must be released
 
-The Turtle sources `<name>.ttl` are edited. A release writes its fixed copy
-`releases/<name>/<version>/<name>.owl` (RDF/XML, generated) and `<name>.ttl` next to it; both are
-committed and never change. The site (the latest `<name>.owl`, HTML) is generated into _site/ by CI.
+The Turtle sources `<name>.ttl` (and the SHACL shapes `<name>-shapes.ttl`, if any) are edited. A
+release writes its fixed copy `releases/<name>/<version>/<name>.owl` (RDF/XML, generated), and
+`<name>.ttl` and `<name>-shapes.ttl` next to it; they are committed and never change. The site
+(the latest `<name>.owl`, HTML) is generated into _site/ by CI.
 The code lives in scripts/vocab/: model.py, checks.py and site.py.
 """
 
@@ -33,7 +34,11 @@ def release(vocab: Vocabulary, version: str) -> int:
     target.mkdir(parents=True)
     vocab.release_source(version).write_text(to_rdf_xml(vocab.graph))
     shutil.copy2(vocab.source, vocab.release_turtle(version))
-    print(f"wrote   {target.relative_to(ROOT)}/ ({vocab.name}.owl and {vocab.name}.ttl)")
+    files = [f"{vocab.name}.owl", f"{vocab.name}.ttl"]
+    if vocab.has_shapes:
+        shutil.copy2(vocab.shapes_source, vocab.release_shapes(version))
+        files.append(vocab.release_shapes(version).name)
+    print(f"wrote   {target.relative_to(ROOT)}/ ({', '.join(files)})")
     return 0
 
 

@@ -45,6 +45,9 @@ array. A measure can state a `defaultAggregation`; a complexity variable can ove
 `aggregation`, and must state one if the measure has no default. `aggregation` is not allowed on inputs that are not arrays of Files, nor with `Value`, `ArrayLength` or
 a `DerivedMeasure`, whose probe gets the whole array.
 
+The rules for using these fields are also given as SHACL shapes (since 1.7.0), see
+[Validating annotations](#validating-annotations).
+
 ## Use in CWL
 ```yaml
 cwlVersion: v1.2
@@ -110,6 +113,13 @@ the other vocabularies: fields like `sos:expectedCRS` or `rd:timeDemand` are val
 their prefix is declared in `$namespaces`; CWL ignores them and does not check them against a
 schema. `$schemas` must point at the `.owl` files. The namespace IRI itself opens the HTML documentation.
 
+## Validating annotations
+[`resource-demand-shapes.ttl`](resource-demand-shapes.ttl)
+([docs](https://dfg-sos.github.io/ontologies/resource-demand-shapes)) holds SHACL shapes for the
+resource-demand annotations of a tool, released with the vocabulary. They validate an RDF form of the
+tool, defined in the file's description, merged with the resource-demand vocabulary and the domain
+vocabularies of the document. Some constraints are SPARQL-based (pySHACL: `advanced=True`).
+
 ## Versions
 Each vocabulary is served in two ways:
 - `https://dfg-sos.github.io/ontologies/<name>.owl` is the **latest version**. It only grows: terms
@@ -132,11 +142,12 @@ Term IRIs do not contain a version: `eo:GeoTIFF` is the same term in every relea
 ## Layout
 ```
 <name>.ttl                           latest version (Turtle), edit this
-releases/<name>/<version>/<name>.owl released copy (RDF/XML), immutable
-releases/<name>/<version>/<name>.ttl its Turtle source (missing in releases made before Turtle)
+<name>-shapes.ttl                    its SHACL shapes, if any, edit this
+releases/<name>/<version>/           released copies (.owl, .ttl, -shapes.ttl), immutable
 scripts/build.py                     command line: check, build, release
 scripts/vocab/                       model.py, checks.py, site.py (+ style.css), rdf_xml.py
-.github/workflows/ci.yml             checks on push/PR, Pages deploy from main
+tests/test_shapes.py                 the shapes against valid and invalid annotations
+.github/workflows/ci.yml             checks and tests on push/PR, Pages deploy from main
 ```
 The vocabularies are written in Turtle. CI generates the latest `<name>.owl` (RDF/XML) and the HTML
 docs from them and deploys them with the Turtle files and the release copies to GitHub Pages. The
@@ -150,6 +161,7 @@ file and drops the comments; `uv run scripts/build.py check` still checks it.
 ```sh
 uv run scripts/build.py check                # consistency checks
 uv run scripts/build.py build                # checks, then build the site into _site/ (not committed)
+uv run pytest                                # the shapes against valid and invalid annotations
 ```
 The checks reject:
 - terms outside the namespace;
@@ -164,9 +176,11 @@ The checks reject:
   `owl:versionIRI` that does not match `owl:versionInfo`;
 - a term of an earlier release that was removed, or that lost an `rdfs:subClassOf` parent;
 - a `<name>.ttl` that differs from the release copy of the same version (compared as graphs);
+- shapes with another version than their vocabulary, changed after their release, referring to
+  undeclared terms, or with SPARQL that does not parse;
 - on pushes to `main` (`--require-releases`): a version without its release copy.
 
-CI runs `build` on every push and pull request, rejects changes to existing files in `releases/`,
+CI runs `build` and the tests on every push and pull request, rejects changes to existing files in `releases/`,
 and deploys `_site/` to GitHub Pages on pushes to `main`.
 
 To release a new version, for example `eo-formats` 1.2.0:
@@ -174,7 +188,8 @@ To release a new version, for example `eo-formats` 1.2.0:
    `https://dfg-sos.github.io/ontologies/releases/eo-formats/1.2.0/eo-formats.owl` and
    `owl:priorVersion` to the previous release copy.
 2. Run `uv run scripts/build.py release eo-formats 1.2.0`. It writes
-   `releases/eo-formats/1.2.0/eo-formats.owl` (RDF/XML) and a copy of `eo-formats.ttl` next to it.
+   `releases/eo-formats/1.2.0/eo-formats.owl` (RDF/XML) and a copy of `eo-formats.ttl` next to it,
+   and of `<name>-shapes.ttl`, if any, which has the same version.
 3. Commit and push to `main`. CI deploys the release copy with the site, at
    `https://dfg-sos.github.io/ontologies/releases/eo-formats/1.2.0/eo-formats.owl`.
 
