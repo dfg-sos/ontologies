@@ -33,9 +33,11 @@ inputs (parametric dependencies). Input parameters declare `complexityVariables`
 `Measure`: `Value`, `ArrayLength`, `FileSize`, `DerivedMeasure` computed by a `probe` tool, or a
 domain measure such as `eo:PixelCount`, taken by its `defaultProbe`); `ResourceRequirement` states `ramDemand` and `timeDemand`
 as a sum of terms, each a mapping from variables to a `ComplexityClass` (`Constant`, `Logarithmic`,
-`Linear`, `Linearithmic`, `Quadratic`, `Cubic`, `Exponential`) whose entries are multiplied. Only the shape is
+`Linear`, `Linearithmic`, `Quadratic`, `Cubic`, `Polynomial`, `Exponential`) whose entries are multiplied. Only the shape is
 annotated; coefficients come from measurements. `Exponential` is 2^x unless a factor states another
 `base` (since 1.4.0): the base is part of the class, since 4^x and 2^x differ by more than a constant.
+`Polynomial` is x^k with the `exponent` k the factor states (since 1.6.0), for classes between the named
+ones such as n^1.5.
 
 For an input that is an array of Files (`File[]`), a measure is taken from each File and the values
 are combined by an `Aggregation` (since 1.5.0): `Sum`, `Max`, `Mean` or `Median`, 0 for an empty
@@ -79,6 +81,11 @@ A factor with another base is a mapping, here O(f + 4^d) for splitting f feature
     rd:timeDemand:
       - f: rd:Linear
       - d: {complexity: rd:Exponential, base: 4}
+```
+and one with an exponent, here O(n^1.5):
+```yaml
+    rd:timeDemand:
+      - n: {complexity: rd:Polynomial, exponent: 1.5}
 ```
 Measures over an array of Files:
 ```yaml
