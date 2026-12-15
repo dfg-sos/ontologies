@@ -1,6 +1,7 @@
 """The vocabularies of this repository: `<name>.ttl` (the source of the current version), optionally
 `<name>-shapes.ttl` (SHACL shapes, released with it), and the release copies
-`releases/<name>/<version>/<name>.owl` (RDF/XML, the published files)."""
+`releases/<name>/<version>/<name>.owl` (RDF/XML, the published files). A retired vocabulary has no
+source any more: its last release is its current version, and its releases stay published."""
 
 from __future__ import annotations
 
@@ -17,7 +18,13 @@ from . import rdf_xml
 
 ROOT = Path(__file__).resolve().parents[2]
 BASE = "https://dfg-sos.github.io/ontologies/"
-VOCABULARIES = ["eo-formats", "cwl", "resource-demand"]
+VOCABULARIES = ["eo-formats", "resource-demand"]
+# Retired vocabularies, with the note their pages show: no longer edited and without `<name>.ttl`. The site keeps
+# serving every release and, as `<name>.owl`, the last one, so documents and releases that refer to them keep working.
+RETIRED = {
+    "cwl": "Retired since eo-formats 2.0.0, which declares these fields itself: use eo:crs instead of sos:expectedCRS "
+    "and eo:geometryType instead of sos:expectedGeometryType. Documents using the sos: fields keep working:",
+}
 TERM_TYPES = [OWL.Class, OWL.DatatypeProperty, OWL.ObjectProperty, OWL.AnnotationProperty, OWL.NamedIndividual]
 VERSION = re.compile(r"\d+\.\d+\.\d+")
 RELEASE_IRI = re.compile(re.escape(BASE) + r"releases/([a-z0-9-]+)/(\d+\.\d+\.\d+)/\1\.owl")
@@ -68,6 +75,7 @@ class Vocabulary:
 
     name: str
     graph: Graph = field(repr=False)
+    retired: str = ""  # the note of a retired vocabulary (RETIRED), else empty
 
     @property
     def iri(self) -> URIRef:
@@ -142,9 +150,13 @@ class Vocabulary:
         return sorted((v for v in found if VERSION.fullmatch(v)), key=version_key, reverse=True)
 
     def release(self, version: str) -> Vocabulary:
-        return Vocabulary(self.name, load(self.release_source(version)))
+        return Vocabulary(self.name, load(self.release_source(version)), self.retired)
 
 
 def load_all() -> dict[str, Vocabulary]:
-    """The current version of every vocabulary, by name."""
-    return {name: Vocabulary(name, load(ROOT / f"{name}.ttl")) for name in VOCABULARIES}
+    """The current version of every vocabulary, by name; of a retired one its last release."""
+    vocabularies = {name: Vocabulary(name, load(ROOT / f"{name}.ttl")) for name in VOCABULARIES}
+    for name, note in RETIRED.items():
+        retired = Vocabulary(name, Graph(), note)
+        vocabularies[name] = retired.release(retired.releases[0])
+    return vocabularies

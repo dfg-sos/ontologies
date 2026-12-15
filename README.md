@@ -6,16 +6,16 @@ Vocabularies of the DFG project SOS, published with GitHub Pages at
 | Vocabulary | Namespace (prefix) | Files |
 |---|---|---|
 | EO vocabulary | `https://dfg-sos.github.io/ontologies/eo-formats#` (`eo`) | [`eo-formats.ttl`](eo-formats.ttl) (source) · [`.owl`](https://dfg-sos.github.io/ontologies/eo-formats.owl) · [docs](https://dfg-sos.github.io/ontologies/eo-formats) |
-| CWL file metadata | `https://dfg-sos.github.io/ontologies/cwl#` (`sos`) | [`cwl.ttl`](cwl.ttl) (source) · [`.owl`](https://dfg-sos.github.io/ontologies/cwl.owl) · [docs](https://dfg-sos.github.io/ontologies/cwl) |
 | Resource demand | `https://dfg-sos.github.io/ontologies/resource-demand#` (`rd`) | [`resource-demand.ttl`](resource-demand.ttl) (source) · [`.owl`](https://dfg-sos.github.io/ontologies/resource-demand.owl) · [docs](https://dfg-sos.github.io/ontologies/resource-demand) |
 
 The **EO vocabulary** covers Earth Observation and GIS files:
 - **file formats**: a taxonomy of `GeoTIFF`, `COG`, `Shapefile`, `GeoJSON`, … under the abstract
   classes `Raster` and `Vector`. Format compatibility follows `rdfs:subClassOf`: a `COG` is a
   `GeoTIFF` is a `Raster`;
-- **file metadata**: `expectedCRS` and `expectedGeometryType`, fields for CWL File ports that state
-  metadata a file must have beyond its format. They are defined in the `cwl#` namespace (`cwl.ttl`),
-  which the EO vocabulary imports;
+- **file metadata** (since 2.0.0): `crs` and `geometryType`, fields for CWL File ports that state
+  the coordinate reference system and the geometry type a file must have beyond its format. They
+  replace `sos:expectedCRS` and `sos:expectedGeometryType` of the retired CWL file metadata vocabulary
+  (see [Retired vocabularies](#retired-vocabularies));
 - **measures** (since 1.1.0): quantities probed from raster and vector files (`PixelCount`,
   `BandCount`, `ValidPixelCount`, `FeatureCount`, `VertexCount`), each tied with `rd:appliesToFormat`
   to the formats it can be taken from and marked with `rd:readsContent` if the probe reads the whole file.
@@ -53,14 +53,14 @@ The rules for using these fields are also given as SHACL shapes (since 1.7.0), s
 cwlVersion: v1.2
 $namespaces:
   eo: "https://dfg-sos.github.io/ontologies/eo-formats#"
-  sos: "https://dfg-sos.github.io/ontologies/cwl#"
 $schemas:
   - https://dfg-sos.github.io/ontologies/eo-formats.owl
 class: CommandLineTool
 inputs:
   roads: {type: File, format: eo:Vector}          # accepts Shapefile, GeoJSON, ...
 outputs:
-  raster: {type: File, format: eo:GeoTIFF, sos:expectedCRS: "EPSG:4326", outputBinding: {glob: out.tif}}
+  raster: {type: File, format: eo:GeoTIFF, eo:crs: "EPSG:4326", outputBinding: {glob: out.tif}}
+  lines: {type: File, format: eo:GeoPackage, eo:crs: "EPSG:4326", eo:geometryType: LineString, outputBinding: {glob: roads.gpkg}}
 ```
 
 Resource demand (with `rd: "https://dfg-sos.github.io/ontologies/resource-demand#"` added to
@@ -109,7 +109,7 @@ Keys inside these fields, including the symbols of variables, must not be `id`, 
 
 `eo-formats.owl` is required in `$schemas`: CWL uses it for `format` checks, e.g. to accept a
 `Shapefile` where a `Vector` is expected. CWL does not follow `owl:imports`, and it does not need
-the other vocabularies: fields like `sos:expectedCRS` or `rd:timeDemand` are valid CWL as soon as
+the other vocabularies: fields like `eo:crs` or `rd:timeDemand` are valid CWL as soon as
 their prefix is declared in `$namespaces`; CWL ignores them and does not check them against a
 schema. `$schemas` must point at the `.owl` files. The namespace IRI itself opens the HTML documentation.
 
@@ -122,9 +122,10 @@ vocabularies of the document. Some constraints are SPARQL-based (pySHACL: `advan
 
 ## Versions
 Each vocabulary is served in two ways:
-- `https://dfg-sos.github.io/ontologies/<name>.owl` is the **latest version**. It only grows: terms
-  are never removed (only marked `owl:deprecated true`) and never moved in the class hierarchy, so
-  documents that use it keep working;
+- `https://dfg-sos.github.io/ontologies/<name>.owl` is the **latest version**. Within a major version
+  it only grows: terms are not removed (only marked `owl:deprecated true`) and not moved in the class
+  hierarchy, so documents that use it keep working. A new major version may remove or move terms;
+  documents that must not break pin a release;
 - `https://dfg-sos.github.io/ontologies/releases/<name>/<version>/<name>.owl` is a **fixed copy** of
   a release that never changes, e.g.
   `https://dfg-sos.github.io/ontologies/releases/eo-formats/1.0.0/eo-formats.owl`. Use it to pin a
@@ -138,6 +139,18 @@ Each file states its own fixed copy in `owl:versionIRI`, and the one it replaces
 such as Protégé could not load it, and the fixed copy pins what a release depends on. To use a newer
 release of an imported vocabulary, update the import and release the importing vocabulary too.
 Term IRIs do not contain a version: `eo:GeoTIFF` is the same term in every release.
+
+## Retired vocabularies
+A retired vocabulary is no longer edited and has no `<name>.ttl`. Its releases stay published, and
+`<name>.owl` keeps serving its last release, so documents and releases that refer to it keep working.
+Retired vocabularies are listed in `RETIRED` in `scripts/vocab/model.py`, with the note their pages show.
+
+| Vocabulary | Namespace (prefix) | Last release | Replaced by |
+|---|---|---|---|
+| CWL file metadata | `https://dfg-sos.github.io/ontologies/cwl#` (`sos`) | [1.0.0](https://dfg-sos.github.io/ontologies/releases/cwl/1.0.0/) | eo-formats 2.0.0: `eo:crs` replaces `sos:expectedCRS`, `eo:geometryType` replaces `sos:expectedGeometryType` |
+
+eo-formats 1.1.0 to 1.4.0 import `cwl` 1.0.0. Since 2.0.0, the EO vocabulary declares the file
+metadata fields itself and imports no retired vocabulary.
 
 ## Layout
 ```
@@ -174,10 +187,12 @@ The checks reject:
 - undeclared properties in the namespace;
 - a header missing `owl:versionInfo`, `owl:versionIRI`, `dcterms:title` or `dcterms:license`, or an
   `owl:versionIRI` that does not match `owl:versionInfo`;
-- a term of an earlier release that was removed, or that lost an `rdfs:subClassOf` parent;
+- a term of an earlier release of the same major version that was removed, or that lost an
+  `rdfs:subClassOf` parent;
 - a `<name>.ttl` that differs from the release copy of the same version (compared as graphs);
 - shapes with another version than their vocabulary, changed after their release, referring to
   undeclared terms, or with SPARQL that does not parse;
+- a `<name>.ttl` of a retired vocabulary;
 - on pushes to `main` (`--require-releases`): a version without its release copy.
 
 CI runs `build` and the tests on every push and pull request, rejects changes to existing files in `releases/`,
