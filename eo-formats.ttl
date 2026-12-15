@@ -8,13 +8,12 @@
 @prefix rd: <https://dfg-sos.github.io/ontologies/resource-demand#> .
 
 <https://dfg-sos.github.io/ontologies/eo-formats> a owl:Ontology ;
-    owl:versionInfo "1.4.0" ;
-    owl:versionIRI <https://dfg-sos.github.io/ontologies/releases/eo-formats/1.4.0/eo-formats.owl> ;
-    owl:priorVersion <https://dfg-sos.github.io/ontologies/releases/eo-formats/1.3.0/eo-formats.owl> ;
-    owl:imports <https://dfg-sos.github.io/ontologies/releases/cwl/1.0.0/cwl.owl>,
-        <https://dfg-sos.github.io/ontologies/releases/resource-demand/1.5.0/resource-demand.owl> ;
+    owl:versionInfo "2.0.0" ;
+    owl:versionIRI <https://dfg-sos.github.io/ontologies/releases/eo-formats/2.0.0/eo-formats.owl> ;
+    owl:priorVersion <https://dfg-sos.github.io/ontologies/releases/eo-formats/1.4.0/eo-formats.owl> ;
+    owl:imports <https://dfg-sos.github.io/ontologies/releases/resource-demand/1.7.0/resource-demand.owl> ;
     dcterms:title "SOS Earth Observation vocabulary" ;
-    dcterms:description "Earth Observation / GIS vocabulary. File formats: a taxonomy of EO file formats (GeoTIFF, COG, Shapefile, GeoJSON, ...) under the abstract classes Raster and Vector; format compatibility follows rdfs:subClassOf. File metadata: the fields sos:expectedCRS and sos:expectedGeometryType, defined in the imported cwl vocabulary. Measures: quantities of raster and vector files (pixel count, feature count, ...) that a runner probes from an input file, for use as complexity variables (rd:complexityVariables of the imported resource-demand vocabulary); each states with rd:appliesToFormat which formats it can be taken from, with rd:defaultProbe the CWL tool that takes it (a released version from https://dfg-sos.github.io/parametric-dependency-probes/), and with rd:defaultAggregation how its values over an array of files are combined. Declare in a CWL document with $namespaces: {eo: \"https://dfg-sos.github.io/ontologies/eo-formats#\"}." ;
+    dcterms:description "Earth Observation / GIS vocabulary. File formats: a taxonomy of EO file formats (GeoTIFF, COG, Shapefile, GeoJSON, ...) under the abstract classes Raster and Vector; format compatibility follows rdfs:subClassOf. File metadata: the fields eo:crs and eo:geometryType of a CWL File port, which state the coordinate reference system and the geometry type its file must have (since 2.0.0; they replace sos:expectedCRS and sos:expectedGeometryType of the retired cwl vocabulary). Measures: quantities of raster and vector files (pixel count, feature count, ...) that a runner probes from an input file, for use as complexity variables (rd:complexityVariables of the imported resource-demand vocabulary); each states with rd:appliesToFormat which formats it can be taken from, with rd:defaultProbe the CWL tool that takes it (a released version from https://dfg-sos.github.io/parametric-dependency-probes/), and with rd:defaultAggregation how its values over an array of files are combined. Declare in a CWL document with $namespaces: {eo: \"https://dfg-sos.github.io/ontologies/eo-formats#\"}." ;
     dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
     dcterms:publisher "DFG project SOS" ;
     rdfs:seeAlso <https://github.com/dfg-sos/ontologies> .
@@ -295,21 +294,19 @@ eo:GeoPackage a owl:Class ;
     eo:documentation "https://www.geopackage.org/spec140/index.html" ;
     eo:fileExtension ".gpkg" .
 
-# --- Measures: annotations ---
+# --- File metadata: fields for CWL File ports ---
 
-# Deprecated since 1.2.0: they describe measures in general, so they moved to resource-demand 1.1.0.
+# Since 2.0.0. They replace sos:expectedCRS and sos:expectedGeometryType of the cwl vocabulary (retired, last release 1.0.0).
 
-eo:appliesToFormat a owl:AnnotationProperty ;
-    rdfs:label "applies to format" ;
-    rdfs:comment "Deprecated: use rd:appliesToFormat." ;
-    owl:deprecated true ;
-    rdfs:seeAlso rd:appliesToFormat .
+eo:crs a owl:DatatypeProperty ;
+    rdfs:label "CRS" ;
+    rdfs:comment "Coordinate reference system the file on this CWL File port must use, as a string understood by pyproj, e.g. \"EPSG:4326\". Example: outputs: {roads: {type: File, format: eo:GeoJSON, eo:crs: \"EPSG:4326\"}}. Replaces sos:expectedCRS (https://dfg-sos.github.io/ontologies/cwl#expectedCRS) of the retired cwl vocabulary." ;
+    rdfs:range xsd:string .
 
-eo:readsContent a owl:AnnotationProperty ;
-    rdfs:label "reads content" ;
-    rdfs:comment "Deprecated: use rd:readsContent." ;
-    owl:deprecated true ;
-    rdfs:seeAlso rd:readsContent .
+eo:geometryType a owl:DatatypeProperty ;
+    rdfs:label "geometry type" ;
+    rdfs:comment "Geometry type the features of a vector file on this CWL File port must have, as a GeoJSON geometry type (e.g. \"Point\", \"LineString\", \"MultiPolygon\"; single and multi variants are treated as compatible). For vector formats only; raster formats have no geometry type. Example: outputs: {roads: {type: File, format: eo:GeoPackage, eo:geometryType: LineString}}. Replaces sos:expectedGeometryType (https://dfg-sos.github.io/ontologies/cwl#expectedGeometryType) of the retired cwl vocabulary." ;
+    rdfs:range xsd:string .
 
 # --- Measures, for rd:complexityVariables ---
 

@@ -127,6 +127,12 @@ class Renderer:
 
     def status(self, latest: Vocabulary) -> str:
         vocab, name, root = self.vocab, self.vocab.name, self.root
+        if vocab.retired:
+            fixed = f"{root}releases/{name}/{esc(latest.version)}/{name}.owl"
+            return (
+                f'<p class="note">{esc(vocab.retired)} <code>{name}.owl</code> keeps serving the last release, '
+                f'{esc(latest.version)} (<a href="{fixed}">fixed copy</a>).</p>'
+            )
         if root:
             return (
                 f'<p class="note">Release {esc(vocab.version)}, fixed: this file never changes. '
@@ -168,9 +174,10 @@ def render_index(vocabularies: dict[str, Vocabulary]) -> str:
     for vocab in vocabularies.values():
         name = vocab.name
         shapes = shapes_link(vocab.shapes_name if vocab.has_shapes else "")
+        retired = "<br><em>retired</em>" if vocab.retired else ""
         rows.append(
             f'<tr><td><a href="{name}">{esc(vocab.header(DCTERMS.title) or name)}</a><br>'
-            f"<code>{esc(vocab.namespace)}</code></td>"
+            f"<code>{esc(vocab.namespace)}</code>{retired}</td>"
             f'<td>{esc(vocab.version)}<br><a href="{name}.owl">RDF/XML</a> · <a href="{name}.ttl">Turtle</a>{shapes}</td>'
             f"<td>{version_links(vocab, '')}</td></tr>"
         )
@@ -253,32 +260,37 @@ def write(target: Path, content: Path | str) -> None:
         target.write_text(content)
 
 
-def build_site(vocabularies: dict[str, Vocabulary]) -> None:
-    """Write _site/: per vocabulary its latest version as <name>.owl (generated), <name>.ttl (the
-    source) and <name>.html, its shapes as <name>-shapes.ttl and <name>-shapes.html, and per release
-    releases/<name>/<version>/ with the committed .owl, its .ttl, its shapes and index.html; plus
-    index.html and style.css."""
-    if SITE.exists():
-        shutil.rmtree(SITE)
-    SITE.mkdir()
-    write(SITE / "style.css", STYLE)
+def turtle(vocab: Vocabulary, path: Path) -> Path | str:
+    """The Turtle file at `path`, or the graph as Turtle if there is none (releases before the switch to Turtle)."""
+    return path if path.exists() else vocab.graph.serialize(format="turtle")
+
+
+def build_site(vocabularies: dict[str, Vocabulary], site: Path = SITE) -> None:
+    """Write the site (default _site/): per vocabulary its latest version as <name>.owl (generated), <name>.ttl (the
+    source; of a retired vocabulary its last release) and <name>.html, its shapes as <name>-shapes.ttl and
+    <name>-shapes.html, and per release releases/<name>/<version>/ with the committed .owl, its .ttl, its shapes and
+    index.html; plus index.html and style.css."""
+    if site.exists():
+        shutil.rmtree(site)
+    site.mkdir()
+    write(site / "style.css", STYLE)
     for vocab in vocabularies.values():
         name = vocab.name
-        write(SITE / f"{name}.owl", to_rdf_xml(vocab.graph))
-        write(SITE / f"{name}.ttl", vocab.source)
+        write(site / f"{name}.owl", to_rdf_xml(vocab.graph))
+        write(site / f"{name}.ttl", turtle(vocab, vocab.release_turtle(vocab.version) if vocab.retired else vocab.source))
         shapes_href = vocab.shapes_name if vocab.has_shapes else ""
-        write(SITE / f"{name}.html", Renderer(vocab, vocabularies, "", shapes_href).render(vocab))
+        write(site / f"{name}.html", Renderer(vocab, vocabularies, "", shapes_href).render(vocab))
         if vocab.has_shapes:
-            write(SITE / f"{vocab.shapes_name}.ttl", vocab.shapes_source)
-            write(SITE / f"{vocab.shapes_name}.html", render_shapes(vocab))
+            write(site / f"{vocab.shapes_name}.ttl", vocab.shapes_source)
+            write(site / f"{vocab.shapes_name}.html", render_shapes(vocab))
         for version in vocab.releases:
-            released, target = vocab.release(version), SITE / "releases" / name / version
-            turtle, shapes = vocab.release_turtle(version), vocab.release_shapes(version)
+            released, target = vocab.release(version), site / "releases" / name / version
+            shapes = vocab.release_shapes(version)
             write(target / f"{name}.owl", vocab.release_source(version))
-            write(target / f"{name}.ttl", turtle if turtle.exists() else released.graph.serialize(format="turtle"))
+            write(target / f"{name}.ttl", turtle(released, vocab.release_turtle(version)))
             if shapes.exists():
                 write(target / shapes.name, shapes)
             shapes_href = shapes.name if shapes.exists() else ""
             write(target / "index.html", Renderer(released, vocabularies, "../../../", shapes_href).render(vocab))
-    (SITE / "index.html").write_text(render_index(vocabularies))
-    print(f"wrote   {SITE.relative_to(ROOT)}/")
+    (site / "index.html").write_text(render_index(vocabularies))
+    print(f"wrote   {site.relative_to(ROOT) if site.is_relative_to(ROOT) else site}/")

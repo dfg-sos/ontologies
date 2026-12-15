@@ -24,6 +24,10 @@ class Report:
 
 def check(vocab: Vocabulary, vocabularies: dict[str, Vocabulary], require_released: bool = False) -> Report:
     report = Report()
+    if vocab.retired and vocab.source.exists():
+        report.errors.append(
+            f"{vocab.source.name} exists, but {vocab.name} is retired: remove it, or remove {vocab.name} from RETIRED"
+        )
     check_header(vocab, report)
     check_terms(vocab, report)
     check_references(vocab, vocabularies, report)
@@ -69,6 +73,8 @@ def imported(vocab: Vocabulary, vocabularies: dict[str, Vocabulary], report: Rep
             report.errors.append(f"owl:imports {iri}: import a release copy, {BASE}releases/<name>/<version>/<name>.owl")
             continue
         name, version = pinned
+        if other.retired:
+            report.warnings.append(f"imports {name} {version}, which is retired")
         if version in other.releases:
             result.append(other.release(version))
         elif version == other.version:
