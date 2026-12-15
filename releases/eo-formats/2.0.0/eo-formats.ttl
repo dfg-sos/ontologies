@@ -304,7 +304,7 @@ eo:crs a owl:DatatypeProperty ;
     rdfs:range xsd:string .
 
 eo:geometryType a owl:DatatypeProperty ;
-    rdfs:label "geometry type" ;
+    rdfs:label "Geometry type" ;
     rdfs:comment "Geometry type the features of a vector file on this CWL File port must have, as a GeoJSON geometry type (e.g. \"Point\", \"LineString\", \"MultiPolygon\"; single and multi variants are treated as compatible). For vector formats only; raster formats have no geometry type. Example: outputs: {roads: {type: File, format: eo:GeoPackage, eo:geometryType: LineString}}. Replaces sos:expectedGeometryType (https://dfg-sos.github.io/ontologies/cwl#expectedGeometryType) of the retired cwl vocabulary." ;
     rdfs:range xsd:string .
 
