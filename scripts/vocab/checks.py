@@ -96,8 +96,9 @@ def check_references(vocab: Vocabulary, vocabularies: dict[str, Vocabulary], rep
 
 
 def check_releases(vocab: Vocabulary, report: Report, require_released: bool) -> None:
-    """`<name>.owl` is served as the latest version (generated from `<name>.ttl`), so it may only grow: every term of every
-    release stays declared (deprecate with owl:deprecated instead of removing) and keeps its parents."""
+    """`<name>.owl` is served as the latest version (generated from `<name>.ttl`), so within a major version it may only
+    grow: every term of a release stays declared (deprecate with owl:deprecated instead of removing) and keeps its
+    parents. A new major version may remove and move terms."""
     if not VERSION.fullmatch(vocab.version):
         return
     if vocab.version not in vocab.releases:
@@ -111,8 +112,10 @@ def check_releases(vocab: Vocabulary, report: Report, require_released: bool) ->
             continue
         if version_key(version) > version_key(vocab.version):
             report.errors.append(f"owl:versionInfo {vocab.version} is lower than release {version}")
+        if version_key(version)[0] != version_key(vocab.version)[0]:
+            continue
         for term in sorted(old.terms - vocab.terms, key=str):
-            report.errors.append(f"{local(term)} of release {version} was removed; mark it owl:deprecated instead")
+            report.errors.append(f"{local(term)} of release {version} was removed: deprecate it, or raise the major version")
         for child, parent in old.graph.subject_objects(RDFS.subClassOf):
             if (child, RDFS.subClassOf, parent) not in vocab.graph:
                 report.errors.append(f"{local(child)} is no longer rdfs:subClassOf {local(parent)} (release {version})")

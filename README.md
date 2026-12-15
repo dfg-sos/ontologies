@@ -122,9 +122,10 @@ vocabularies of the document. Some constraints are SPARQL-based (pySHACL: `advan
 
 ## Versions
 Each vocabulary is served in two ways:
-- `https://dfg-sos.github.io/ontologies/<name>.owl` is the **latest version**. It only grows: terms
-  are never removed (only marked `owl:deprecated true`) and never moved in the class hierarchy, so
-  documents that use it keep working;
+- `https://dfg-sos.github.io/ontologies/<name>.owl` is the **latest version**. Within a major version
+  it only grows: terms are not removed (only marked `owl:deprecated true`) and not moved in the class
+  hierarchy, so documents that use it keep working. A new major version may remove or move terms;
+  documents that must not break pin a release;
 - `https://dfg-sos.github.io/ontologies/releases/<name>/<version>/<name>.owl` is a **fixed copy** of
   a release that never changes, e.g.
   `https://dfg-sos.github.io/ontologies/releases/eo-formats/1.0.0/eo-formats.owl`. Use it to pin a
@@ -174,7 +175,8 @@ The checks reject:
 - undeclared properties in the namespace;
 - a header missing `owl:versionInfo`, `owl:versionIRI`, `dcterms:title` or `dcterms:license`, or an
   `owl:versionIRI` that does not match `owl:versionInfo`;
-- a term of an earlier release that was removed, or that lost an `rdfs:subClassOf` parent;
+- a term of an earlier release of the same major version that was removed, or that lost an
+  `rdfs:subClassOf` parent;
 - a `<name>.ttl` that differs from the release copy of the same version (compared as graphs);
 - shapes with another version than their vocabulary, changed after their release, referring to
   undeclared terms, or with SPARQL that does not parse;
